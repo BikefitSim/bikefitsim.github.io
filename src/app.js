@@ -621,7 +621,7 @@
     if (b.seatTube != null) c.chk('seatTube', 200, 750, 'Seat tube (c-t)');
     if (b.seatTubeCC != null) c.chk('seatTubeCC', 200, 750, 'Seat tube (c-c)');
     c.chk('bbDrop', -40, 110, 'BB drop');
-    if (b.frontCentre != null && b.frontCentre !== '' && !(finite(b.frontCentre) && b.frontCentre >= 450 && b.frontCentre <= 800)) c.wrong.push('Front centre should be between 450 and 800.');
+    if (b.frontCentre != null && b.frontCentre !== '' && !(finite(b.frontCentre) && b.frontCentre >= 450 && b.frontCentre <= 1000)) c.wrong.push('Front centre should be between 450 and 1000.');
     // the fork offset as entered or, when it is empty, from stack, reach and front centre (or wheelbase)
     const off = forkCalc(b);
     if (!off && (b.forkOffset == null || b.forkOffset === '')) c.missing.push('fork offset (or stack and front centre)');
@@ -646,8 +646,8 @@
     if (finite(b.stack) && (b.stack < 300 || b.stack > 800)) c.wrong.push('Stack should be between 300 and 800.');
     if (hasReach && (b.reach < 250 || b.reach > 600)) c.wrong.push('Reach should be between 250 and 600.');
     if (b.chainstay != null && b.chainstay !== '' && !(finite(b.chainstay) && b.chainstay >= 350 && b.chainstay <= 500)) c.wrong.push('Chainstay should be between 350 and 500.');
-    if (b.wheelbase != null && b.wheelbase !== '' && !(finite(b.wheelbase) && b.wheelbase >= 850 && b.wheelbase <= 1300)) c.wrong.push('Wheelbase should be between 850 and 1300.');
-    if (b.tyre != null && b.tyre !== '' && !(finite(b.tyre) && b.tyre >= 18 && b.tyre <= 60)) c.wrong.push('Tyre width should be between 18 and 60.');
+    if (b.wheelbase != null && b.wheelbase !== '' && !(finite(b.wheelbase) && b.wheelbase >= 850 && b.wheelbase <= 1450)) c.wrong.push('Wheelbase should be between 850 and 1450.');
+    if (b.tyre != null && b.tyre !== '' && !(finite(b.tyre) && b.tyre >= 18 && b.tyre <= 80)) c.wrong.push('Tyre width should be between 18 and 80.');
     return c.done();
   }
   // a handlebar's sizes, only drawn: each one checked when it is given
