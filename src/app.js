@@ -755,8 +755,8 @@
       else if (oe.length) res[b.id] = Object.assign({ optErrors: oe, ref }, own); // shown under Component options (Z)
       else {
         const sol = GB.solveBike(b, rm.fp, ref.fit, state.opts);
-        // a Problem line (saddle off its rails, too little seatpost): step 3 shows only the checks,
-        // with no results, drawings or summary column. No stem reaching the hands is a Problem line
+        // a Problem line (saddle off its rails, too little seatpost): step 3 shows only the checks and
+        // the drawings, with no results or summary column. No stem reaching the hands is a Problem line
         // too, but the closest options, results and drawings still show (Z)
         res[b.id] = Object.assign(sol, { ref, fp: rm.fp, problems: sol.checks.some((c) => c.level === 'bad' && !c.hand) }, own);
       }
@@ -1032,7 +1032,7 @@
     const r = model.res[b.id];
     if (r && r.optErrors) { el.innerHTML = '<div class="empty">The drawings appear once the component options are filled in.</div>'; return; }
     if (!r || !r.fp || r.errors) { el.innerHTML = '<div class="empty">The drawings appear once the reference and this frame are complete.</div>'; return; }
-    if (r.problems) { el.innerHTML = '<div class="empty">The drawings appear once the problems above are fixed.</div>'; return; }
+    // a Problem line blocks the results, but the drawings still show, so the problem can be seen (Z, 2026-11-26)
     const o = chosenFor(b, r);
     const hasBike = !!r.fp.bike;
     const svg = GBDraw.render({ r, o, show: layers, zoomAt: groundZoom && groundZoom.at, names: { bike: b.name || 'This bike', ref: refName(r.ref) } });
