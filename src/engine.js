@@ -146,6 +146,18 @@ const GB = (() => {
      times the sine of the head angle. It takes the chart stack, since a stack from the tubes
      needs the offset; the reach can come from the top tube. */
   function offsetFromFrame(b) {
+    return offsetFromTrail(b) || offsetFromChart(b);
+  }
+  /* Fork offset from the chart's trail (Z, 2026-11-26): the steering axis meets the ground trail
+     behind the contact patch, so offset = R cos(HTA) − trail sin(HTA), with R the wheel's radius,
+     rim plus tyre. A chart's trail is measured with its own tyre, so another tyre shifts it a little. */
+  const wheelRadius = (b) => (fin(b.wheel) && b.wheel > 0 ? b.wheel / 2 : RIM_R) + (fin(b.tyre) && b.tyre > 0 ? b.tyre : TYRE);
+  function offsetFromTrail(b) {
+    if (!b || !fin(b.hta) || !fin(b.trail)) return null;
+    const H = rad(b.hta);
+    return { offset: wheelRadius(b) * Math.cos(H) - b.trail * Math.sin(H), from: 'trail' };
+  }
+  function offsetFromChart(b) {
     if (!b || !fin(b.hta) || !fin(b.bbDrop) || !(fin(b.stack) && b.stack > 0)) return null;
     const E = b.bbDrop;
     let axle = null; let from = null;
@@ -355,7 +367,6 @@ const GB = (() => {
      can show them with the frame they belong to. */
   function frameChecks(bikeIn) {
     const typed = fin(bikeIn.forkOffset);
-    const off = offsetFromFrame(Object.assign({}, bikeIn, { forkOffset: null }));
     bikeIn = withFork(bikeIn);
     const geo = frameGeometry(bikeIn);
     const bike = Object.assign({}, bikeIn, { stack: geo.stack, reach: geo.reach });
@@ -372,11 +383,23 @@ const GB = (() => {
     if (geo.reachSrc === 'tubes' && geo.ccEst) {
       checks.push({ level: 'info', text: 'Reach comes from the actual top tube, taking the seat tube c-c as 20 mm less than the c-t. Enter the c-c for an exact reach.' });
     }
-    const fromWhat = off && (off.from === 'frontCentre' ? 'front centre' : 'wheelbase and chainstay');
-    if (off && !typed) {
-      checks.push({ level: 'info', text: `Fork offset worked out from the stack, reach, head tube angle, BB drop and ${fromWhat}: ${off.offset.toFixed(0)} mm.` });
-    } else if (off && Math.abs(off.offset - bikeIn.forkOffset) > 5) {
-      checks.push({ level: 'warn', text: `The stack, reach, head tube angle, BB drop and ${fromWhat} give a fork offset of ${off.offset.toFixed(0)} mm, but ${bikeIn.forkOffset} mm was entered. The offset entered is used.` });
+    // offsets worked out from the trail and from the chart, each said where it is used or disagrees
+    const tr = offsetFromTrail(bikeIn);
+    const ch = offsetFromChart(bikeIn);
+    const tyreTxt = `${fin(bikeIn.tyre) && bikeIn.tyre > 0 ? bikeIn.tyre : TYRE} mm tyre`;
+    const chWhat = ch && `stack, reach, head tube angle, BB drop and ${ch.from === 'frontCentre' ? 'front centre' : 'wheelbase and chainstay'}`;
+    const used = typed ? bikeIn.forkOffset : (tr || ch || {}).offset;
+    const usedTxt = typed ? 'entered' : 'from the trail';
+    if (!typed && tr) {
+      checks.push({ level: 'info', text: `Fork offset worked out from the trail, head tube angle and wheel with a ${tyreTxt}: ${tr.offset.toFixed(0)} mm. A chart's trail is for its own tyre, so check the offset if the tyres differ.` });
+    } else if (!typed && ch) {
+      checks.push({ level: 'info', text: `Fork offset worked out from the ${chWhat}: ${ch.offset.toFixed(0)} mm.` });
+    }
+    if (typed && tr && Math.abs(tr.offset - used) > 5) {
+      checks.push({ level: 'warn', text: `The trail, head tube angle and wheel with a ${tyreTxt} give a fork offset of ${tr.offset.toFixed(0)} mm, but ${used} mm was entered. Check the trail and tyre width. The offset entered is used.` });
+    }
+    if (ch && (typed || tr) && Math.abs(ch.offset - used) > 5) {
+      checks.push({ level: 'warn', text: `The ${chWhat} give a fork offset of ${ch.offset.toFixed(0)} mm, but ${Math.round(used)} mm ${typed ? 'was entered' : 'comes from the trail'}. The offset ${usedTxt} is used.` });
     }
     const fd = frameDrawing(bike);
     if (fd.wbKnown && Math.abs(fd.wbCalc - bike.wheelbase) > 8) {
@@ -461,6 +484,6 @@ const GB = (() => {
     return { bike, geo, saddle: { x, y }, setback: -x, tipShift, saddleLen: len(saddle.saddleLen), heightAlong, noseAhead, railMove, sameSaddle, railPos, railOver, railTravel, railHalf: rail.railHalf, clampLen: rail.clampLen, railH: rail.railH, postTries: rail.tries, postOffset, tipToRails, exposed, target, hand, reachH, barWidth: wRef, cockpit, handTol, checks, drawing: fd };
   }
 
-  return { fitPoints, bodyPoints, frameGeometry, forkFromStack, offsetFromFrame, forkLength, solveBike, frameChecks, barFor, handOff, parseList, railFit, frameDrawing, steerer, rad, STEM_H, HAND_Y, stemH, RAIL_TOL };
+  return { fitPoints, bodyPoints, frameGeometry, forkFromStack, offsetFromFrame, offsetFromTrail, forkLength, solveBike, frameChecks, barFor, handOff, parseList, railFit, frameDrawing, steerer, rad, STEM_H, HAND_Y, stemH, RAIL_TOL };
 })();
 if (typeof module !== 'undefined') module.exports = GB;

@@ -415,3 +415,21 @@ test('the fork offset is worked out from stack, reach and front centre (or wheel
 });
 
 console.log(`\n${passed} checks passed`);
+
+test('the fork offset is worked out from the trail and the wheel when it is empty', () => {
+  const m = { sta: 73.5, hta: 72.5, htLength: 150, ett: 545, seatTube: 500, bbDrop: 58, stack: 530, reach: 400, chainstay: 400, tyre: 28, wheel: 622 };
+  const H = GB.rad(72.5);
+  const t = GB.offsetFromFrame(Object.assign({}, m, { trail: 58 }));
+  near(t.offset, 339 * Math.cos(H) - 58 * Math.sin(H), 1e-9, 'R cos(HTA) - trail sin(HTA)');
+  assert.strictEqual(t.from, 'trail');
+  // the drawing then shows the trail entered
+  const d = GB.frameDrawing(Object.assign({}, m, { trail: 58, forkOffset: t.offset }));
+  near(d.trail, 58, 1e-6, 'trail drawn');
+  // no tyre: the built-in 30 mm on 700c
+  near(GB.offsetFromFrame(Object.assign({}, m, { trail: 58, tyre: null, wheel: null })).offset, 341 * Math.cos(H) - 58 * Math.sin(H), 1e-9, 'default wheel');
+  // an entered offset is kept, and a trail that disagrees is a warning
+  const ck = GB.frameChecks(Object.assign({}, m, { trail: 80, forkOffset: 45 }));
+  assert.ok(ck.some((c) => c.level === 'warn' && /trail/.test(c.text)), 'trail disagrees');
+  const ck2 = GB.frameChecks(Object.assign({}, m, { trail: 58 }));
+  assert.ok(ck2.some((c) => c.level === 'info' && /from the trail/.test(c.text)), 'offset from the trail');
+});
